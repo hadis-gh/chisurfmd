@@ -492,6 +492,13 @@ def apply_style(ax, spine=False, grid=True, hide_top_right=True):
 
 # ----------------------------------------------------------------------
 _PUB_COLORS = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00']  # Wong colorblind-safe palette
+_PUB_COLORS = [
+    "#0072B2",  # K_x
+    "#D55E00",  # K_y
+    "#56B4E9",  # K_omega
+    "#009E73",  # U
+    "#E69F00",  # E_total
+]
 
 def plot_energies(
     kinetic_energy, potential_energy, m_temperatures,
@@ -1319,6 +1326,7 @@ def plot_snapshot_temperature(
         target_temperature=None, target_step=None, cooling=True,
         patchNums=None, line_length=0.45,
         area=20, radius=True, particle_size=110, show_center=True,
+        show_legend_handles=False,
         color_palette='hsv', save_name = None):
 
     positions_data = positions['data']
@@ -1371,31 +1379,54 @@ def plot_snapshot_temperature(
 
     # Color according to handedness + alignment
     # ---------------------------------------------------------
-    colors = np.empty(len(h), dtype=object)
+    from matplotlib.lines import Line2D
 
-    colors[(h == 1) & (d == 1)] = '#DF8A90'
-    colors[(h == 1) & (d == -1)] = '#F9BEC2'
-    colors[(h == -1) & (d == 1)] = '#8BAECF'
-    colors[(h == -1) & (d == -1)] = '#BFD5EA'
+    styles = [
+        ((h == 1)  & (d == 1),  '#DF8A90', 'none',    0,   0.9, r'$h=+1,\ d=+1$'),
+        ((h == 1)  & (d == -1), 'white',   '#DF8A90', 1.1, 1.0, r'$h=+1,\ d=-1$'),
+        ((h == -1) & (d == 1),  '#8BAECF', 'none',    0,   0.9, r'$h=-1,\ d=+1$'),
+        ((h == -1) & (d == -1), 'white',   '#8BAECF', 1.1, 1.0, r'$h=-1,\ d=-1$'),
+    ]
+
+    # Plot particles
+    # ---------------------------------------------------------
+    legend_handles = []
+    for mask, fc, ec, lw, alpha, label in styles:
+        if np.any(mask):
+            ax.scatter(
+                x[mask],
+                y[mask],
+                s=particle_size,
+                facecolors=fc,
+                edgecolors=ec,
+                linewidths=lw,
+                alpha=alpha,
+                zorder=2
+            )
+            legend_handles.append(
+                Line2D(
+                    [0], [0], marker='o', linestyle='none',
+                    markerfacecolor=fc, markeredgecolor=ec,
+                    markeredgewidth=1.2 if ec != 'none' else 0,
+                    markersize=6.5, label=label
+                )
+            )
 
     # Fallback in case h or d contains unexpected values
     valid = (
         ((h == 1) | (h == -1)) &
         ((d == 1) | (d == -1))
     )
-    colors[~valid] = '#A00000'
-
-    # Plot particles
-    # ---------------------------------------------------------
-    ax.scatter(
-        x,
-        y,
-        s=particle_size,
-        edgecolors='black',
-        linewidths=.6,
-        facecolors=colors,
-        alpha=0.8
-    )
+    if np.any(~valid):
+        ax.scatter(
+            x[~valid],
+            y[~valid],
+            s=particle_size,
+            facecolors='#A00000',
+            edgecolors='none',
+            alpha=0.9,
+            zorder=2
+        )
 
     # Plot particle patches / radii
     # ---------------------------------------------------------
@@ -1412,29 +1443,42 @@ def plot_snapshot_temperature(
                 ax.plot(
                     [x[i], x_end[i]],
                     [y[i], y_end[i]],
-                    color='black',
-                    linewidth=0.5,
-                    alpha=0.8
+                    color='#222222',
+                    linewidth=0.55,
+                    alpha=0.85,
+                    zorder=3
                 )
 
     # Plot formatting
     # ---------------------------------------------------------
-    ax.set_xlabel('X Position')
-    ax.set_ylabel('Y Position')
-    ax.set_title(f'Configuration (T={target_temperature})')
+    ax.set_xlabel('X Position', fontsize=10)
+    ax.set_ylabel('Y Position', fontsize=10)
+    ax.set_title(f'Configuration ($T={target_temperature}$)', fontsize=11)
 
     ax.set_xlim(0, area)
     ax.set_ylim(0, area)
     if show_center:
-        margin = area //10
-        ax.set_xlim(x.min()-margin, x.max()+margin)
-        ax.set_ylim(y.min()-margin, y.max()+margin)
+        margin = area / 10
+        ax.set_xlim(x.min() - margin, x.max() + margin)
+        ax.set_ylim(y.min() - margin, y.max() + margin)
 
-    ax.tick_params(axis='both', which='both', direction='in')
+    ax.tick_params(axis='both', which='major', labelsize=9)
+    # ax.xaxis.set_minor_locator(AutoMinorLocator())
+    # ax.yaxis.set_minor_locator(AutoMinorLocator())
     ax.set_aspect('equal', adjustable='box')
 
-    ax.grid(linestyle='--', alpha=0.5)
-    ax.set_axisbelow(True)
+    apply_style(ax, spine=False, grid=True, hide_top_right=False)
+
+    if show_legend_handles:
+        ax.legend(
+            handles=legend_handles,
+            bbox_to_anchor=(1.02, 1),
+            loc='upper left',
+            frameon=True,
+            fancybox=False,
+            edgecolor='0.8',
+            fontsize=8.5
+        )
 
     fig.tight_layout()
 
