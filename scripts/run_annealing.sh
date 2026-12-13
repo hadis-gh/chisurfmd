@@ -114,6 +114,11 @@ run_simulation() {
             --dataReferenceDir "$dataReferenceDir"
             --E0 "$E0"
             --L0 "$L0"
+            --tabularExtrapolate "$tabularExtrapolate"
+            --tabularExtrapolationPoints "$tabularExtrapolationPoints"
+            --tabularTailModel "$tabularTailModel"
+            --tabularAngularInterpolation "$tabularAngularInterpolation"
+            --tabularRadialInterpolation "$tabularRadialInterpolation"
         )
 
     else
